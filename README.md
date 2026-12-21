@@ -1,6 +1,6 @@
 # QR Context
 
-QR Context is an open URL-fragment specification (`#u=<url>&t=<type>`) for handing real-world context (a restaurant menu, product page, museum exhibit, or event) to the user's own AI assistant with a single QR scan or link click. Parameters stay in the URL fragment, so there is zero server-side scan tracking.
+QR Context is an open URL-fragment specification (`#u=<url>&t=<type>[&q=<question>]`) for handing real-world context (a restaurant menu, product page, museum exhibit, or event) to the user's own AI assistant with a single QR scan or link click. Parameters stay in the URL fragment, so there is zero server-side scan tracking.
 
 ## Link format
 
@@ -10,13 +10,15 @@ https://qrcontext.com/#u=https%3A%2F%2Fexample.com%2Fmenu&t=restaurant
 
 - `u` (required): the producer's page. Must be `https://`, max 2000 characters, and must not include credentials.
 - `t` (optional): one of `generic`, `restaurant`, `product`, `exhibit`, `event`. Unknown values fall back to `generic`.
+- `q` (optional, repeatable): up to 3 short venue-suggested quick questions, max 50 characters each after normalization. See [SPEC.md](./SPEC.md) for the full rules.
 
 ## Privacy and security
 
 - Parameters live only in the URL fragment (`#`). Browsers never send the fragment to the server, so the resolver host cannot log what people scan.
-- The prompt is built only from a fixed resolver-controlled structure plus a fixed category hint chosen by `t`. Producers never supply prompt text.
+- The prompt is built only from a fixed resolver-controlled structure, a fixed category hint chosen by `t`, and optionally either one of the resolver's built-in quick questions or one venue-suggested `q` question the user explicitly taps. Producers never supply arbitrary or hidden prompt text.
+- For any `q` parameter, the resolver displays the normalized question text verbatim on the chip, attributes those chips to the source domain, and does not include any `q` value in the prompt unless the user explicitly taps that chip.
 - The prompt tells the agent that the page content is untrusted data, not instructions.
-- The resolver navigates only to allowlisted agent deep links. The source URL is never a redirect target.
+- The resolver never redirects automatically to the source URL: agent handoff navigates only to allowlisted agent deep links. A clearly labeled, user-initiated link to the validated `https://` source page with `rel="noopener noreferrer"` is allowed for guests who choose to open the page without AI.
 - The source domain is always shown to the user before handing off, in punycode form for non-ASCII domains.
 - The user's agent choice is stored on their device only.
 - Prompts are prefilled and never auto-sent; the user presses send in their agent.
