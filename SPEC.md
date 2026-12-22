@@ -8,9 +8,9 @@ Hand context from anything (a restaurant, product, exhibit, event) to the user's
 https://<resolver>/#u=<url-encoded https source URL>&t=<type>[&q=<url-encoded question>]
 ```
 
-- `u` (required): the producer's page. Must be `https://`, max 2000 chars, no credentials.
+- `u` (required): the producer's page. Must be `https://`, max 2000 chars, no credentials. The hostname is canonicalized by lowercasing and stripping trailing dots, and MUST NOT be a loopback, private (RFC 1918), CGNAT (`100.64.0.0/10`), link-local, unique-local IPv6 (`fc00::/7`) or IPv4-mapped equivalent address, `localhost` or `*.localhost`, a `.local`/`.internal` name, or a well-known cloud metadata hostname. Resolvers MAY accept `http://` loopback sources in local development only.
 - `t` (optional): one of `generic`, `restaurant`, `product`, `exhibit`, `event`. Unknown values fall back to `generic`, the general prompt, where the agent works out from the page what it's about.
-- `q` (optional, repeatable): up to 3 short venue-suggested quick questions, max 50 characters each after normalizing whitespace (collapsing runs to a single space and trimming) and stripping ASCII/C1 control characters, zero-width characters, and Unicode bidi override characters. Empty values, values exceeding 50 characters after normalization, exact duplicates, and items beyond the first 3 valid values are ignored.
+- `q` (optional, repeatable): up to 3 short venue-suggested quick questions, max 50 characters each after normalizing whitespace (collapsing runs to a single space and trimming) removing double-quote and quote-like delimiters (`"`, curly and guillemet quotes, CJK corner brackets) and backslashes so a value cannot leave its quoted slot in the prompt, and stripping ASCII/C1 control characters, zero-width characters, Unicode bidi characters, and other invisible format characters (soft hyphen, `U+061C`, `U+180E`, `U+2060`–`U+206F`, variation selectors, Unicode tag characters `U+E0000`–`U+E007F`). Empty values, values exceeding 50 characters after normalization, exact duplicates, and items beyond the first 3 valid values are ignored.
 - Parameters live in the **fragment** (`#`). Browsers never send it to the server, so the resolver host can't log what people scan.
 
 ## 2. Producer tiers (each one is optional and adds value)

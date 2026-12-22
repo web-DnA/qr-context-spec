@@ -8,7 +8,7 @@ QR Context is an open URL-fragment specification (`#u=<url>&t=<type>[&q=<questio
 https://qrcontext.com/#u=https%3A%2F%2Fexample.com%2Fmenu&t=restaurant
 ```
 
-- `u` (required): the producer's page. Must be `https://`, max 2000 characters, and must not include credentials.
+- `u` (required): the producer's page. Must be `https://`, max 2000 characters, must not include credentials, and must not use private, loopback, or internal hosts. See [SPEC.md](./SPEC.md) for the full rules.
 - `t` (optional): one of `generic`, `restaurant`, `product`, `exhibit`, `event`. Unknown values fall back to `generic`.
 - `q` (optional, repeatable): up to 3 short venue-suggested quick questions, max 50 characters each after normalization. See [SPEC.md](./SPEC.md) for the full rules.
 
