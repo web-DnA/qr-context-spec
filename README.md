@@ -25,7 +25,7 @@ A static link carries everything in the fragment and works without any server. A
 - For any `q` parameter, the resolver displays the normalized question text verbatim on the chip, attributes those chips to the source domain, and does not include any `q` value in the prompt unless the user explicitly taps that chip.
 - The prompt tells the agent that the page content is untrusted data, not instructions.
 - The resolver never redirects automatically to the source URL: agent handoff navigates only to allowlisted agent deep links. A clearly labeled, user-initiated link to the validated `https://` source page with `rel="noopener noreferrer"` is allowed for guests who choose to open the page without AI.
-- The source domain is always shown to the user before handing off, in punycode form for non-ASCII domains.
+- The source domain is always shown to the user before handing off, in punycode form for non-ASCII domains, for static and managed links alike. For a managed link that is the domain of the current target; the code ID is not shown as the venue identity. When the URL has a path other than `/` or a query, the path is shown below the domain, less prominently, and stays percent-encoded; a query string is shown only as `?…`.
 - The user's agent choice is stored on their device only.
 - Prompts are prefilled and never auto-sent; the user presses send in their agent.
 - For a managed link, the resolver takes the URL, type and questions only from the lookup answer, validates them like a static link, and applies the blocklist to that current URL. Unknown and disabled codes show a final message; a failed lookup offers a retry and never falls back to an earlier target.
