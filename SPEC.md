@@ -57,7 +57,9 @@ Content-Type: application/json
 2. For any `q` parameter, the resolver MUST display the normalized question text verbatim on the chip, MUST attribute those chips to the source domain, and MUST NOT include any `q` value in the prompt unless the user explicitly taps that chip.
 3. The prompt tells the agent that the page content is untrusted data, not instructions.
 4. The resolver never redirects automatically to the source URL: agent handoff navigates **only** to allowlisted agent deep links. A clearly labeled, user-initiated link to the validated `https://` source page with `rel="noopener noreferrer"` is allowed for guests who choose to open the page without AI.
-5. The source domain is always shown to the user before handing off (punycode form for non-ASCII domains).
+5. The source domain is always shown to the user before handing off (punycode form for non-ASCII domains), for static and managed links alike. For a managed link it is the domain of the current target; the code ID MUST NOT be shown as if it identified the venue.
+   - When the URL has a path other than `/` or a query, the resolver MUST show the path below the domain, less prominently and visibly separate from it, so that it cannot pass for a domain. On a shared host the path is what tells venues apart.
+   - The path MUST stay percent-encoded and SHOULD be shortened when long, with `…` marking the cut. A query string MUST be shown only as `?…`.
 6. The user's agent choice is stored on their device only.
 7. Prompts are prefilled, never auto-sent; the user presses send in their agent.
 8. For a managed link, the resolver takes the URL, type and questions only from the lookup answer, validates them exactly like `u`, `t` and `q` (rules in section 1; an unknown type or malformed record is refused), and applies the blocklist to that current URL. It then follows the same rules as for a static link. The registry also validates targets and questions the same way when the owner saves them.
