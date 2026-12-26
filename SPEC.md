@@ -32,10 +32,27 @@ Content-Type: application/json
 ```
 
 - The ID travels in the request body, never in the path or query, so it does not appear as an address in request logs.
-- `200 {"status": "active", "url": "…", "page": {"url": "…", "name": "…"}, "type": "…", "questions": ["…"]}`: the current target. `url` is the website and `page` the published context page with the venue name its owner entered; either one may be `null`, never both. A missing `page` counts as `null`. `404 {"status": "unknown"}`: no such code. `410 {"status": "disabled"}`: switched off by its owner, blocked by the registry for abuse, left without a source, or its owner's account is deleted. Any other answer, a network error or a timeout is a failed lookup.
+- `200 {"status": "active", "url": "…", "verifiedDomain": "…", "page": {"url": "…", "name": "…", "verifiedDomain": "…"}, "type": "…", "questions": ["…"]}`: the current target. `url` is the website and `page` the published context page with the venue name its owner entered; either one may be `null`, never both. A missing `page` counts as `null`. The outer `verifiedDomain` is the hostname of `url` if the code's owner has verified it, the inner one is the verified domain linked to the context page (section 1.2). Either is `null` without a current verification; a missing or malformed value counts as `null`. `404 {"status": "unknown"}`: no such code. `410 {"status": "disabled"}`: switched off by its owner, blocked by the registry for abuse, left without a source, or its owner's account is deleted. Any other answer, a network error or a timeout is a failed lookup.
 - An unpublished, deleted or taken-down context page MUST be left out of the answer at once. The code then uses its website alone; without a website it is `disabled`.
 - Lookup responses MUST send `Cache-Control: no-store`. Any cache added later MUST expire within 60 seconds and MUST be bypassed for a disabled code, so that an edit reaches every printed code within a minute and blocking takes effect at once.
 - The lookup endpoint MUST be rate limited per client, so that the registry cannot be copied by trying IDs. It MUST NOT log the request body, or a code ID together with an IP address or headers.
+
+### 1.2 Domain verification
+
+An owner shows control of a hostname with a DNS TXT record:
+
+```
+_agent-context.<hostname>  TXT  "v=agent-context1; registry=<registry domain>; token=<token>"
+```
+
+- `<hostname>` is the canonical hostname from section 1, in punycode. A record verifies exactly that hostname: `example.com` does not verify `www.example.com` or any other subdomain, and a subdomain does not verify its parent.
+- The value is a list of `name=value` tags separated by `;`, with optional spaces around each tag. `v` MUST come first and names the version of the format. `registry` is the domain of the registry the record is meant for (`qrcontext.com` for QR Context). `token` is a random value with at least 100 bits that the registry creates for one owner account and one hostname. Unknown tags are ignored. A record with another version, a repeated tag or a part that is not a tag MUST be ignored.
+- Several TXT records can stand at the same name, for example for several accounts or registries. The registry MUST check all of them; one match is enough. CNAME records are followed as usual in DNS.
+- A verification belongs to one owner account and one hostname. Another account that uses the same hostname has no verification until it adds its own token.
+- IP addresses, single-label names, the private and internal hostnames from section 1 and the registry's own hostnames MUST NOT be verified.
+- The registry MUST recheck records regularly, at least once a day. If the name does not exist or no record matches, the verification ends at once. Any other DNS error or a timeout is retried and ends the verification only when the last successful check is more than 72 hours old. A verification that has not been confirmed for 72 hours MUST NOT be shown, also when the rechecks themselves fail.
+- Checks started by an owner MUST be rate limited.
+- An owner MAY link one of their verified domains to a context page.
 
 
 ## 2. Producer tiers (each one is optional and adds value)
@@ -64,18 +81,19 @@ Content-Type: application/json
 4. The resolver never redirects automatically to the source URL: agent handoff navigates **only** to allowlisted agent deep links. A clearly labeled, user-initiated link to the validated `https://` source page with `rel="noopener noreferrer"` is allowed for guests who choose to open the page without AI. With two sources there is one such link per source, each saying which page it opens.
 5. The source domain is always shown to the user before handing off (punycode form for non-ASCII domains), for static and managed links alike. For a managed link it is the domain of the current target; the code ID MUST NOT be shown as if it identified the venue.
    - With both sources, the website's domain is the most prominent, and the context page is named as a second source.
-   - With only a context page, the hosting domain says nothing about the venue. The resolver MUST show who hosts the page and that it is "not verified" (or the verified domain linked to it, once verification exists) in place of the source domain.
+   - With only a context page, the hosting domain says nothing about the venue. The resolver MUST show who hosts the page and that it is "not verified", or the verified domain linked to it (section 1.2), in place of the source domain.
    - An owner-entered venue name MAY be shown for a context page. It MUST be marked as provided by the owner, limited to 80 characters, stripped of the same control and invisible characters as `q`, and less prominent than the domain or the hosting statement.
    - When the URL has a path other than `/` or a query, the resolver MUST show the path below the domain, less prominently and visibly separate from it, so that it cannot pass for a domain. On a shared host the path is what tells venues apart.
+   - For a managed link, the resolver shows a verified badge for the website only if `verifiedDomain` is exactly the hostname of the current `url`, and for a context page only if the page has a `verifiedDomain`. The badge MUST name the domain and say that control of the domain was checked. It MUST NOT suggest that the content or the owner-entered venue name was checked.
+   - A static link never shows a badge. The resolver MUST NOT send its source URL or domain to a server to look for one.
    - The path MUST stay percent-encoded and SHOULD be shortened when long, with `…` marking the cut. A query string MUST be shown only as `?…`.
 6. The user's agent choice is stored on their device only.
 7. Prompts are prefilled, never auto-sent; the user presses send in their agent.
-8. For a managed link, the resolver takes the sources, type and questions only from the lookup answer, validates them exactly like `u`, `t` and `q` (rules in section 1, for both source URLs; an unknown type or malformed record is refused), and applies the blocklist to every source. If any source is blocked or invalid, the whole code is refused; it MUST NOT fall back to the other source. It then follows the same rules as for a static link. The registry also validates targets and questions the same way when the owner saves them.
+8. For a managed link, the resolver takes the sources, type and questions only from the lookup answer, validates them exactly like `u`, `t` and `q` (rules in section 1, for both source URLs; an unknown type or malformed record is refused), and applies the blocklist to every source and to the verified domain of a context page. If any source is blocked or invalid, the whole code is refused; it MUST NOT fall back to the other source. It then follows the same rules as for a static link. The registry also validates targets and questions the same way when the owner saves them.
 9. Unknown and disabled codes each show a clear, final message. A failed or timed-out lookup shows a different message with a retry button. The resolver never falls back to an earlier or cached target.
 10. Static `#u=` links never depend on the lookup endpoint and keep working when it is down.
 
 ## 4. Planned
 
-- Domain verification via DNS TXT `_agent-context.<domain>` → "verified" badge.
 - Signed links for content hosted on third-party domains.
 - `.well-known` discovery of action endpoints (MCP Server Card / A2A Agent Card).
